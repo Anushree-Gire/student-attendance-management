@@ -5,6 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendance Reports - Attendance Management System</title>
     <link rel="stylesheet" href="../../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analytics-section {
+            margin: 30px 0;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navbar -->
@@ -81,6 +135,24 @@
                 <button class="btn btn-secondary btn-small" style="margin-left: 10px;" onclick="downloadReport()">📥 Download</button>
             </div>
 
+            <!-- Attendance Overview Charts -->
+            <div class="analytics-section">
+                <h2>📊 Attendance Overview</h2>
+                <div class="charts-grid">
+                    <!-- Overall Attendance Pie Chart -->
+                    <div class="chart-container">
+                        <div class="chart-title">Overall Attendance Status</div>
+                        <canvas id="overallAttendanceChart"></canvas>
+                    </div>
+
+                    <!-- Department Attendance Comparison -->
+                    <div class="chart-container">
+                        <div class="chart-title">Department-wise Distribution</div>
+                        <canvas id="departmentDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- Date-wise Report -->
             <div class="table-container">
                 <h2 style="margin-bottom: 20px;">Date-wise Attendance Report</h2>
@@ -130,6 +202,12 @@
             <!-- Subject-wise Report -->
             <div class="table-container" style="margin-top: 30px;">
                 <h2 style="margin-bottom: 20px;">Subject-wise Attendance Report</h2>
+                <div class="charts-grid" style="margin-bottom: 30px;">
+                    <div class="chart-container">
+                        <div class="chart-title">Subject Attendance Comparison</div>
+                        <canvas id="subjectWiseChart"></canvas>
+                    </div>
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -176,6 +254,12 @@
             <!-- Department-wise Report -->
             <div class="table-container" style="margin-top: 30px;">
                 <h2 style="margin-bottom: 20px;">Department-wise Attendance Report</h2>
+                <div class="charts-grid" style="margin-bottom: 30px;">
+                    <div class="chart-container">
+                        <div class="chart-title">Department Attendance Breakdown</div>
+                        <canvas id="departmentAttendanceChart"></canvas>
+                    </div>
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -217,8 +301,218 @@
     </div>
 
     <script>
+        // Sample attendance data
+        const attendanceReportData = {
+            overall: {
+                present: 2320,
+                absent: 136,
+                total: 2456
+            },
+            departments: {
+                cs: { present: 618, absent: 32, name: 'Computer Science', total: 650 },
+                ec: { present: 543, absent: 37, name: 'Electronics & Communication', total: 580 },
+                me: { present: 662, absent: 58, name: 'Mechanical Engineering', total: 720 },
+                ce: { present: 458, absent: 48, name: 'Civil Engineering', total: 506 }
+            },
+            subjects: [
+                { name: 'Mathematics', present: 2156, absent: 100, percentage: 95.2 },
+                { name: 'English Literature', present: 1987, absent: 142, percentage: 93.5 },
+                { name: 'Physics Lab', present: 1654, absent: 158, percentage: 91.2 },
+                { name: 'Chemistry Theory', present: 1932, absent: 148, percentage: 92.8 }
+            ]
+        };
+
+        let overallChart, departmentDistributionChart, subjectWiseChart, departmentAttendanceChart;
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            };
+
+            // Overall Attendance Pie Chart
+            const overallCtx = document.getElementById('overallAttendanceChart').getContext('2d');
+            overallChart = new Chart(overallCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent'],
+                    datasets: [{
+                        data: [
+                            attendanceReportData.overall.present,
+                            attendanceReportData.overall.absent
+                        ],
+                        backgroundColor: ['#28a745', '#dc3545'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = attendanceReportData.overall.total;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Department Distribution Pie Chart
+            const deptDistCtx = document.getElementById('departmentDistributionChart').getContext('2d');
+            departmentDistributionChart = new Chart(deptDistCtx, {
+                type: 'pie',
+                data: {
+                    labels: [
+                        attendanceReportData.departments.cs.name,
+                        attendanceReportData.departments.ec.name,
+                        attendanceReportData.departments.me.name,
+                        attendanceReportData.departments.ce.name
+                    ],
+                    datasets: [{
+                        data: [
+                            attendanceReportData.departments.cs.total,
+                            attendanceReportData.departments.ec.total,
+                            attendanceReportData.departments.me.total,
+                            attendanceReportData.departments.ce.total
+                        ],
+                        backgroundColor: [
+                            '#007bff',
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = attendanceReportData.overall.total;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} students (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Subject-wise Attendance Chart
+            const subjectCtx = document.getElementById('subjectWiseChart').getContext('2d');
+            subjectWiseChart = new Chart(subjectCtx, {
+                type: 'bar',
+                data: {
+                    labels: attendanceReportData.subjects.map(s => s.name),
+                    datasets: [{
+                        label: 'Present',
+                        data: attendanceReportData.subjects.map(s => s.present),
+                        backgroundColor: '#28a745'
+                    }, {
+                        label: 'Absent',
+                        data: attendanceReportData.subjects.map(s => s.absent),
+                        backgroundColor: '#dc3545'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: false
+                        }
+                    }
+                }
+            });
+
+            // Department Attendance Breakdown (Stacked Bar)
+            const deptAttendanceCtx = document.getElementById('departmentAttendanceChart').getContext('2d');
+            departmentAttendanceChart = new Chart(deptAttendanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        attendanceReportData.departments.cs.name,
+                        attendanceReportData.departments.ec.name,
+                        attendanceReportData.departments.me.name,
+                        attendanceReportData.departments.ce.name
+                    ],
+                    datasets: [{
+                        label: 'Present',
+                        data: [
+                            attendanceReportData.departments.cs.present,
+                            attendanceReportData.departments.ec.present,
+                            attendanceReportData.departments.me.present,
+                            attendanceReportData.departments.ce.present
+                        ],
+                        backgroundColor: '#28a745'
+                    }, {
+                        label: 'Absent',
+                        data: [
+                            attendanceReportData.departments.cs.absent,
+                            attendanceReportData.departments.ec.absent,
+                            attendanceReportData.departments.me.absent,
+                            attendanceReportData.departments.ce.absent
+                        ],
+                        backgroundColor: '#dc3545'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true
+                        }
+                    }
+                }
+            });
+        }
+
         function generateReport() {
             alert('Report generated successfully!');
+            // Reinitialize charts with new data if needed
+            if (overallChart) {
+                initCharts();
+            }
         }
 
         function downloadReport() {
@@ -236,6 +530,11 @@
             // Redirect to login page
             window.location.href = '../../index.html';
         }
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
     </script>
 </body>
 </html>

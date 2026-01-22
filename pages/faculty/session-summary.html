@@ -5,6 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Session Summary - Attendance Management System</title>
     <link rel="stylesheet" href="../../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analytics-section {
+            margin: 30px 0;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navbar -->
@@ -103,6 +157,24 @@
                 </div>
             </div>
 
+            <!-- Session Attendance Analytics -->
+            <div class="analytics-section">
+                <h2>📊 Session Attendance Analytics</h2>
+                <div class="charts-grid">
+                    <!-- Attendance Status Pie Chart -->
+                    <div class="chart-container">
+                        <div class="chart-title">Attendance Status Breakdown</div>
+                        <canvas id="attendanceStatusChart"></canvas>
+                    </div>
+
+                    <!-- Attendance Method Distribution -->
+                    <div class="chart-container">
+                        <div class="chart-title">QR vs Manual Entry</div>
+                        <canvas id="attendanceMethodChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- Detailed Report -->
             <div class="table-container" style="margin-top: 30px;">
                 <h2 style="margin-bottom: 20px;">Detailed Report</h2>
@@ -153,6 +225,106 @@
     </div>
 
     <script>
+        // Sample session data
+        const sessionData = {
+            total: 30,
+            present: 24,
+            absent: 3,
+            late: 3,
+            qrScans: 24,
+            manualEntries: 0
+        };
+
+        let attendanceStatusChart, attendanceMethodChart;
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            };
+
+            // Attendance Status Pie Chart
+            const statusCtx = document.getElementById('attendanceStatusChart').getContext('2d');
+            attendanceStatusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent', 'Late'],
+                    datasets: [{
+                        data: [
+                            sessionData.present,
+                            sessionData.absent,
+                            sessionData.late
+                        ],
+                        backgroundColor: ['#28a745', '#dc3545', '#ffc107'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const percentage = ((value / sessionData.total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Attendance Method Chart
+            const methodCtx = document.getElementById('attendanceMethodChart').getContext('2d');
+            attendanceMethodChart = new Chart(methodCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['QR Scans', 'Manual Entries'],
+                    datasets: [{
+                        data: [
+                            sessionData.qrScans,
+                            sessionData.manualEntries
+                        ],
+                        backgroundColor: ['#007bff', '#6c757d'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = sessionData.present + sessionData.absent + sessionData.late;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function downloadReport() {
             alert('Downloading attendance report...');
         }
@@ -168,6 +340,11 @@
             // Redirect to login page
             window.location.href = '../../index.html';
         }
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
     </script>
 </body>
 </html>

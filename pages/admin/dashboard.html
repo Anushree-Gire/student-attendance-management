@@ -5,6 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Attendance Management System</title>
     <link rel="stylesheet" href="../../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analytics-section {
+            margin: 30px 0;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navbar -->
@@ -72,6 +126,24 @@
                 </div>
             </div>
 
+            <!-- Analytics Section -->
+            <div class="analytics-section">
+                <h2>📊 System Attendance Analytics</h2>
+                <div class="charts-grid">
+                    <!-- Overall Attendance Pie Chart -->
+                    <div class="chart-container">
+                        <div class="chart-title">Overall Attendance Status</div>
+                        <canvas id="overallAttendanceChart"></canvas>
+                    </div>
+
+                    <!-- Department Distribution -->
+                    <div class="chart-container">
+                        <div class="chart-title">Department-wise Distribution</div>
+                        <canvas id="departmentDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- System Stats -->
             <div class="stats-grid">
                 <div class="stat-box">
@@ -95,6 +167,113 @@
     </div>
 
     <script>
+        // Sample dashboard data
+        const dashboardData = {
+            overall: {
+                present: 2320,
+                absent: 136,
+                total: 2456
+            },
+            departments: [
+                { name: 'Computer Science', students: 650 },
+                { name: 'Electronics & Communication', students: 580 },
+                { name: 'Mechanical Engineering', students: 720 },
+                { name: 'Civil Engineering', students: 506 }
+            ]
+        };
+
+        let overallChart, departmentDistributionChart;
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            };
+
+            // Overall Attendance Pie Chart
+            const overallCtx = document.getElementById('overallAttendanceChart').getContext('2d');
+            overallChart = new Chart(overallCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent'],
+                    datasets: [{
+                        data: [
+                            dashboardData.overall.present,
+                            dashboardData.overall.absent
+                        ],
+                        backgroundColor: ['#28a745', '#dc3545'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = dashboardData.overall.total;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Department Distribution Pie Chart
+            const deptDistCtx = document.getElementById('departmentDistributionChart').getContext('2d');
+            departmentDistributionChart = new Chart(deptDistCtx, {
+                type: 'pie',
+                data: {
+                    labels: dashboardData.departments.map(d => d.name),
+                    datasets: [{
+                        data: dashboardData.departments.map(d => d.students),
+                        backgroundColor: [
+                            '#007bff',
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = dashboardData.overall.total;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} students (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function logout() {
             // Clear all session data
             localStorage.removeItem('userEmail');
@@ -106,6 +285,11 @@
             // Redirect to login page
             window.location.href = '../../index.html';
         }
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
     </script>
 </body>
 </html>

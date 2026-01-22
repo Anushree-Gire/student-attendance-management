@@ -5,6 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Faculty Dashboard - Attendance Management System</title>
     <link rel="stylesheet" href="../../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analytics-section {
+            margin: 30px 0;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navbar -->
@@ -73,6 +127,24 @@
                 </div>
             </div>
 
+            <!-- Analytics Section -->
+            <div class="analytics-section">
+                <h2>📊 Class Attendance Analytics</h2>
+                <div class="charts-grid">
+                    <!-- Class Distribution -->
+                    <div class="chart-container">
+                        <div class="chart-title">Classes Distribution</div>
+                        <canvas id="classDistributionChart"></canvas>
+                    </div>
+
+                    <!-- Today's Session Overview -->
+                    <div class="chart-container">
+                        <div class="chart-title">Today's Sessions Overview</div>
+                        <canvas id="sessionOverviewChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- Quick Stats -->
             <div class="stats-grid">
                 <div class="stat-box">
@@ -92,6 +164,114 @@
     </div>
 
     <script>
+        // Sample faculty dashboard data
+        const facultyDashboardData = {
+            classes: [
+                { name: 'Mathematics - Section A', students: 35 },
+                { name: 'Mathematics - Section B', students: 32 },
+                { name: 'Physics - Lab', students: 30 },
+                { name: 'Engineering - Practical', students: 28 },
+                { name: 'Seminar - Advanced Topics', students: 17 }
+            ],
+            todaySessions: {
+                completed: 8,
+                pending: 4
+            }
+        };
+
+        let classDistributionChart, sessionOverviewChart;
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            };
+
+            // Class Distribution Pie Chart
+            const classCtx = document.getElementById('classDistributionChart').getContext('2d');
+            classDistributionChart = new Chart(classCtx, {
+                type: 'pie',
+                data: {
+                    labels: facultyDashboardData.classes.map(c => c.name),
+                    datasets: [{
+                        data: facultyDashboardData.classes.map(c => c.students),
+                        backgroundColor: [
+                            '#007bff',
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545',
+                            '#17a2b8'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = facultyDashboardData.classes.reduce((a, b) => a + b.students, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} students (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Today's Session Overview Chart
+            const sessionCtx = document.getElementById('sessionOverviewChart').getContext('2d');
+            sessionOverviewChart = new Chart(sessionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed Sessions', 'Pending Sessions'],
+                    datasets: [{
+                        data: [
+                            facultyDashboardData.todaySessions.completed,
+                            facultyDashboardData.todaySessions.pending
+                        ],
+                        backgroundColor: ['#28a745', '#ffc107'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = facultyDashboardData.todaySessions.completed + facultyDashboardData.todaySessions.pending;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function logout() {
             // Clear all session data
             localStorage.removeItem('userEmail');
@@ -103,6 +283,11 @@
             // Redirect to login page
             window.location.href = '../../index.html';
         }
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
     </script>
 </body>
 </html>

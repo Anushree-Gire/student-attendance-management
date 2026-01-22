@@ -5,6 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Override Analytics - Attendance Management System</title>
     <link rel="stylesheet" href="../../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .analytics-section {
+            margin: 30px 0;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .analytics-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navbar -->
@@ -76,6 +130,24 @@
                 </div>
 
                 <button class="btn btn-primary" onclick="filterOverrides()">Generate Report</button>
+            </div>
+
+            <!-- Override Analytics Charts -->
+            <div class="analytics-section">
+                <h2>📊 Override Analytics Overview</h2>
+                <div class="charts-grid">
+                    <!-- Override Type Distribution -->
+                    <div class="chart-container">
+                        <div class="chart-title">Override Type Distribution</div>
+                        <canvas id="overrideTypeChart"></canvas>
+                    </div>
+
+                    <!-- Faculty Override Comparison -->
+                    <div class="chart-container">
+                        <div class="chart-title">Faculty-wise Override Breakdown</div>
+                        <canvas id="facultyOverrideChart"></canvas>
+                    </div>
+                </div>
             </div>
 
             <!-- Faculty Override Summary -->
@@ -200,8 +272,113 @@
     </div>
 
     <script>
+        // Sample override data
+        const overrideAnalyticsData = {
+            overrideTypes: {
+                markPresent: 23,
+                markAbsent: 12
+            },
+            faculty: [
+                { name: 'Dr. Rajesh Kumar', markPresent: 8, markAbsent: 4, total: 12 },
+                { name: 'Prof. Priya Sharma', markPresent: 5, markAbsent: 3, total: 8 },
+                { name: 'Dr. Amit Patel', markPresent: 10, markAbsent: 5, total: 15 }
+            ],
+            totalOverrides: 35,
+            averageOverrideRate: 2.1
+        };
+
+        let overrideTypeChart, facultyOverrideChart;
+
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            };
+
+            // Override Type Pie Chart
+            const overrideTypeCtx = document.getElementById('overrideTypeChart').getContext('2d');
+            overrideTypeChart = new Chart(overrideTypeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mark Present', 'Mark Absent'],
+                    datasets: [{
+                        data: [
+                            overrideAnalyticsData.overrideTypes.markPresent,
+                            overrideAnalyticsData.overrideTypes.markAbsent
+                        ],
+                        backgroundColor: ['#28a745', '#dc3545'],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = overrideAnalyticsData.totalOverrides;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Faculty Override Chart
+            const facultyOverrideCtx = document.getElementById('facultyOverrideChart').getContext('2d');
+            facultyOverrideChart = new Chart(facultyOverrideCtx, {
+                type: 'bar',
+                data: {
+                    labels: overrideAnalyticsData.faculty.map(f => f.name),
+                    datasets: [{
+                        label: 'Mark Present',
+                        data: overrideAnalyticsData.faculty.map(f => f.markPresent),
+                        backgroundColor: '#28a745'
+                    }, {
+                        label: 'Mark Absent',
+                        data: overrideAnalyticsData.faculty.map(f => f.markAbsent),
+                        backgroundColor: '#dc3545'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
         function filterOverrides() {
             alert('Report filtered successfully!');
+            // Reinitialize charts with filtered data if needed
+            if (overrideTypeChart) {
+                initCharts();
+            }
         }
 
         function logout() {
@@ -215,6 +392,11 @@
             // Redirect to login page
             window.location.href = '../../index.html';
         }
+
+        // Initialize charts when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+        });
     </script>
 </body>
 </html>
